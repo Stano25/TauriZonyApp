@@ -1,3 +1,8 @@
+// Adapted from the `utm` crate (https://github.com/gadomski/utm).
+// Copyright (c) 2015 Peter J. Gadomski
+// SPDX-License-Identifier: MIT
+// See ../../../LICENSE for the license text.
+
 use std::f64::consts::PI;
 
 const ZONE_LETTERS: &'static str = "CDEFGHJKLMNPQRSTUVWXX";

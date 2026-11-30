@@ -68,3 +68,5 @@ Bez týchto projektov by to nikdy nevzniklo:
 ## Licencia
 
 Projekt je licencovaný pod [MIT licenciou](LICENSE).
+
+Prepočty UTM súradníc v `src-tauri/src/managers/position_manager.rs` vychádzajú z knižnice [`utm`](https://github.com/gadomski/utm) a podliehajú rovnakej MIT licencii. Copyright (c) 2015 Peter J. Gadomski.
