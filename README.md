@@ -28,6 +28,8 @@ cargo build --release --locked
 
 Produkčná aplikácia je v `target\release\zony-app.exe`. Na spustenie stačí tento súbor. Vývojová verzia pri spustení zobrazí aj konzolu.
 
+Profil `release` používa úroveň optimalizácie 3, jednu jednotku generovania kódu a plnú optimalizáciu pri linkovaní (LTO). Zostavenie preto trvá dlhšie a potrebuje viac pamäte. Vygenerovaný program používa štandardnú sadu inštrukcií cieľovej platformy, aby fungoval aj na iných počítačoch.
+
 ## Štruktúra
 
 - `src/main.rs` otvára okno a inicializuje GPUI.

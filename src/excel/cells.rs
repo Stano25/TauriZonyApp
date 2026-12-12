@@ -44,18 +44,18 @@ pub fn update_excel_cell(
         .map_err(|e| format!("Chyba pri čítaní Excelu: {}", errors::excel(e)))?;
 
     let sheet = book
-        .get_sheet_mut(&0)
-        .ok_or("Súbor neobsahuje žiadne hárky")?;
+        .sheet_mut(0)
+        .map_err(|_| "Súbor neobsahuje žiadne hárky")?;
 
     let mut found_col: u32 = 0;
     let mut found_row: u32 = 0;
     let mut found = false;
 
-    for cell in sheet.get_cell_collection() {
-        let val = cell.get_value();
+    for cell in sheet.cells() {
+        let val = cell.value();
         if val.trim().contains(search_text.trim()) {
-            found_col = *cell.get_coordinate().get_col_num();
-            found_row = *cell.get_coordinate().get_row_num();
+            found_col = cell.coordinate().col_num();
+            found_row = cell.coordinate().row_num();
             found = true;
             break;
         }
@@ -64,10 +64,10 @@ pub fn update_excel_cell(
     if found {
         let mut target_col = found_col + 1;
 
-        let merge_cells = sheet.get_merge_cells();
+        let merge_cells = sheet.merge_cells();
 
         for range_obj in merge_cells {
-            let range_str = range_obj.get_range();
+            let range_str = range_obj.range();
 
             let (min_col, min_row, max_col, max_row) = parse_range(range_str.as_str());
 
@@ -80,9 +80,7 @@ pub fn update_excel_cell(
                 break;
             }
         }
-        sheet
-            .get_cell_mut((target_col, found_row))
-            .set_value(new_value);
+        sheet.cell_mut((target_col, found_row)).set_value(new_value);
 
         let _ = umya_spreadsheet::writer::xlsx::write(&book, file_path)
             .map_err(|e| format!("Chyba pri ukladaní Excelu: {}", errors::excel(e)))?;
@@ -104,8 +102,8 @@ pub fn update_excel_cell_smart(
         .map_err(|e| format!("Chyba pri čítaní Excelu: {}", errors::excel(e)))?;
 
     let sheet = book
-        .get_sheet_mut(&0)
-        .ok_or("Súbor neobsahuje žiadne hárky")?;
+        .sheet_mut(0)
+        .map_err(|_| "Súbor neobsahuje žiadne hárky")?;
 
     let clean_search = search_text
         .replace(|c: char| c.is_whitespace(), "")
@@ -113,14 +111,14 @@ pub fn update_excel_cell_smart(
 
     let mut candidates: Vec<(u32, u32)> = Vec::new();
 
-    for cell in sheet.get_cell_collection() {
-        let current_row = *cell.get_coordinate().get_row_num();
+    for cell in sheet.cells() {
+        let current_row = cell.coordinate().row_num();
 
         if current_row < start_from_row {
             continue;
         }
 
-        let val = cell.get_value();
+        let val = cell.value();
         if val.is_empty() {
             continue;
         }
@@ -128,7 +126,7 @@ pub fn update_excel_cell_smart(
         let clean_val = val.replace(|c: char| c.is_whitespace(), "").to_lowercase();
 
         if clean_val.contains(&clean_search) {
-            candidates.push((current_row, *cell.get_coordinate().get_col_num()));
+            candidates.push((current_row, cell.coordinate().col_num()));
         }
     }
 
@@ -140,9 +138,9 @@ pub fn update_excel_cell_smart(
 
         let mut target_col = found_col + 1;
 
-        let merge_cells = sheet.get_merge_cells();
+        let merge_cells = sheet.merge_cells();
         for range_obj in merge_cells {
-            let range_str = range_obj.get_range();
+            let range_str = range_obj.range();
             let (min_col, min_row, max_col, max_row) = parse_range(range_str.as_str());
 
             if found_col >= min_col
@@ -155,9 +153,7 @@ pub fn update_excel_cell_smart(
             }
         }
 
-        sheet
-            .get_cell_mut((target_col, found_row))
-            .set_value(new_value);
+        sheet.cell_mut((target_col, found_row)).set_value(new_value);
 
         let _ = umya_spreadsheet::writer::xlsx::write(&book, file_path)
             .map_err(|e| format!("Chyba pri ukladaní Excelu: {}", errors::excel(e)))?;

@@ -90,8 +90,8 @@ pub fn fill_row(
         .map_err(|e| format!("Chyba pri čítaní Excelu: {}", errors::excel(e)))?;
 
     let sheet = book
-        .get_sheet_mut(&0)
-        .ok_or("Súbor neobsahuje žiadne hárky")?;
+        .sheet_mut(0)
+        .map_err(|_| "Súbor neobsahuje žiadne hárky")?;
 
     for ((start_col, row), data_vec) in rows_info {
         let mut current_col = start_col + 1;
@@ -101,12 +101,12 @@ pub fn fill_row(
             current_col += 1;
 
             sheet
-                .get_cell_mut((current_col, target_row))
+                .cell_mut((current_col, target_row))
                 .set_value_number(value.0);
 
             current_col += 1;
             sheet
-                .get_cell_mut((current_col, target_row))
+                .cell_mut((current_col, target_row))
                 .set_value_number(value.1);
         }
     }
@@ -126,8 +126,8 @@ pub fn fill_row_db(
         .map_err(|e| format!("Chyba pri čítaní Excelu: {}", errors::excel(e)))?;
 
     let sheet = book
-        .get_sheet_mut(&0)
-        .ok_or("Súbor neobsahuje žiadne hárky")?;
+        .sheet_mut(0)
+        .map_err(|_| "Súbor neobsahuje žiadne hárky")?;
 
     for ((start_col, row), data_vec) in rows_info {
         let mut current_col = start_col + 1;
@@ -136,7 +136,7 @@ pub fn fill_row_db(
         for value in data_vec.iter() {
             current_col += 1;
             sheet
-                .get_cell_mut((current_col, target_row))
+                .cell_mut((current_col, target_row))
                 .set_value_number(*value);
         }
     }

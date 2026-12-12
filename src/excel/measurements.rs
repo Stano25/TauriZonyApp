@@ -13,17 +13,17 @@ pub fn write_measurements_to_excel(
         .map_err(|e| format!("Chyba pri čítaní Excelu: {}", errors::excel(e)))?;
 
     let sheet = book
-        .get_sheet_mut(&0)
-        .ok_or("Súbor neobsahuje žiadne hárky")?;
+        .sheet_mut(0)
+        .map_err(|_| "Súbor neobsahuje žiadne hárky")?;
 
     let mut header_row = 0;
     let mut date_col = 0;
     let mut found = false;
 
-    for cell in sheet.get_cell_collection() {
-        if cell.get_value().trim() == "Dátum" {
-            header_row = *cell.get_coordinate().get_row_num();
-            date_col = *cell.get_coordinate().get_col_num();
+    for cell in sheet.cells() {
+        if cell.value().trim() == "Dátum" {
+            header_row = cell.coordinate().row_num();
+            date_col = cell.coordinate().col_num();
             found = true;
             break;
         }
@@ -45,11 +45,11 @@ pub fn write_measurements_to_excel(
     let mut col = date_col + 4;
 
     while col < max_col {
-        let mcc_cell = sheet.get_cell_value((col, operator_row));
-        let mnc_cell = sheet.get_cell_value((col + 1, operator_row));
+        let mcc_cell = sheet.cell_value((col, operator_row));
+        let mnc_cell = sheet.cell_value((col + 1, operator_row));
 
-        let mcc_raw_string = mcc_cell.get_value();
-        let mnc_raw_string = mnc_cell.get_value();
+        let mcc_raw_string = mcc_cell.value();
+        let mnc_raw_string = mnc_cell.value();
 
         let mcc_str = mcc_raw_string.trim();
         let mnc_str = mnc_raw_string.trim();
@@ -78,28 +78,28 @@ pub fn write_measurements_to_excel(
 
     for point in data {
         sheet
-            .get_cell_mut((date_col, current_row))
+            .cell_mut((date_col, current_row))
             .set_value(&point.date);
         sheet
-            .get_cell_mut((date_col + 1, current_row))
+            .cell_mut((date_col + 1, current_row))
             .set_value(&point.time);
         sheet
-            .get_cell_mut((date_col + 2, current_row))
+            .cell_mut((date_col + 2, current_row))
             .set_value_number(point.lat);
         sheet
-            .get_cell_mut((date_col + 3, current_row))
+            .cell_mut((date_col + 3, current_row))
             .set_value_number(point.lon);
 
         for ((mcc, mnc), (rsrp, sinr, freq)) in &point.values {
             if let Some(&start_col) = operator_columns.get(&(*mcc, *mnc)) {
                 sheet
-                    .get_cell_mut((start_col, current_row))
+                    .cell_mut((start_col, current_row))
                     .set_value_number(*rsrp);
                 sheet
-                    .get_cell_mut((start_col + 1, current_row))
+                    .cell_mut((start_col + 1, current_row))
                     .set_value_number(*sinr);
                 sheet
-                    .get_cell_mut((start_col + 2, current_row))
+                    .cell_mut((start_col + 2, current_row))
                     .set_value_number(*freq as f64);
             }
         }
@@ -121,17 +121,17 @@ pub fn write_measurements_to_excel_mobile(
         .map_err(|e| format!("Chyba pri čítaní Excelu: {}", errors::excel(e)))?;
 
     let sheet = book
-        .get_sheet_mut(&0)
-        .ok_or("Súbor neobsahuje žiadne hárky")?;
+        .sheet_mut(0)
+        .map_err(|_| "Súbor neobsahuje žiadne hárky")?;
 
     let mut header_row = 0;
     let mut date_col = 0;
     let mut found = false;
 
-    for cell in sheet.get_cell_collection() {
-        if cell.get_value().trim() == "Dátum" {
-            header_row = *cell.get_coordinate().get_row_num();
-            date_col = *cell.get_coordinate().get_col_num();
+    for cell in sheet.cells() {
+        if cell.value().trim() == "Dátum" {
+            header_row = cell.coordinate().row_num();
+            date_col = cell.coordinate().col_num();
             found = true;
             break;
         }
@@ -152,11 +152,11 @@ pub fn write_measurements_to_excel_mobile(
     let mut col = date_col + 4;
 
     while col < max_col {
-        let mcc_cell = sheet.get_cell_value((col, operator_row));
-        let mnc_cell = sheet.get_cell_value((col + 1, operator_row));
+        let mcc_cell = sheet.cell_value((col, operator_row));
+        let mnc_cell = sheet.cell_value((col + 1, operator_row));
 
-        let mcc_raw_string = mcc_cell.get_value();
-        let mnc_raw_string = mnc_cell.get_value();
+        let mcc_raw_string = mcc_cell.value();
+        let mnc_raw_string = mnc_cell.value();
 
         let mcc_str = mcc_raw_string.trim();
         let mnc_str = mnc_raw_string.trim();
@@ -184,32 +184,32 @@ pub fn write_measurements_to_excel_mobile(
 
     for point in data {
         sheet
-            .get_cell_mut((date_col, current_row))
+            .cell_mut((date_col, current_row))
             .set_value(&point.date);
         sheet
-            .get_cell_mut((date_col + 1, current_row))
+            .cell_mut((date_col + 1, current_row))
             .set_value(&point.time);
         sheet
-            .get_cell_mut((date_col + 2, current_row))
+            .cell_mut((date_col + 2, current_row))
             .set_value_number(point.lat);
         sheet
-            .get_cell_mut((date_col + 3, current_row))
+            .cell_mut((date_col + 3, current_row))
             .set_value_number(point.lon);
 
         for ((mcc, mnc), (rsrp, sinr, freq, nr_5g)) in &point.values {
             if let Some(&start_col) = operator_columns.get(&(*mcc, *mnc)) {
                 sheet
-                    .get_cell_mut((start_col, current_row))
+                    .cell_mut((start_col, current_row))
                     .set_value_number(*rsrp);
                 sheet
-                    .get_cell_mut((start_col + 1, current_row))
+                    .cell_mut((start_col + 1, current_row))
                     .set_value_number(*sinr);
                 sheet
-                    .get_cell_mut((start_col + 2, current_row))
+                    .cell_mut((start_col + 2, current_row))
                     .set_value_number(*freq as f64);
                 let nr_5g_str = if *nr_5g == 1 { "yes" } else { "no" };
                 sheet
-                    .get_cell_mut((start_col + 3, current_row))
+                    .cell_mut((start_col + 3, current_row))
                     .set_value(nr_5g_str);
             }
         }
