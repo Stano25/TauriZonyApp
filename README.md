@@ -1,72 +1,53 @@
 # Zóny App
 
-Desktopová utilita na spracovanie meraní pokrytia GSM/LTE/5G sietí. Z nameraných dát (CSV exporty z meracích zariadení) vygeneruje zóny so štvorcovou mriežkou 100 × 100 m, meracie body a dokáže priamo vyplniť protokol vo formáte Excel (.xlsx).
-
-Cieľová platforma je Windows 11, no vďaka Tauri funguje aj na Linuxe.
-
-## Čo aplikácia vie
-
-- **Zóny** – pre každý štvorec mriežky 100 × 100 m vyberie najsilnejšieho operátora (GSM podľa sily signálu, LTE/5G podľa RSRP). Voliteľne je možné nastaviť minimálny SINR prah – ak ho najlepší operátor nespĺňa, použije sa operátor s najlepším RSRP, ktorý prahu vyhovuje.
-- **Body** – vygeneruje meracie body z CSV súborov, s možnosťou filtrovania podľa operátorov a doplnenia chýbajúcich operátorov.
-- **Protokoly** – automaticky vyplní Excel protokol (LTE, 5G, prípadne DB variant) hodnotami z vygenerovaných zón a zadanými parametrami merania.
-- Nastavenia sa ukladajú do `config.json` v používateľskom adresári (`%APPDATA%\App-zony-100m` na Windows), takže prežijú reštart aplikácie.
+Desktopová aplikácia na spracovanie meraní pokrytia GSM, LTE a 5G. Rozhranie je napísané v Ruste pomocou GPUI Kit. Výber súborov a priečinkov zabezpečuje knižnica rfd.
 
 ## Používanie
 
-V ľavom menu si vyber sekciu (Zóny, Body, Protokoly) a technológiu (GSM/LTE/5G). Zvol vstupné súbory, prípadne priečinok s filtrami operátorov, nastav možnosti a klikni na **Generovať**. Priebeh a prípadné chyby sa vypisujú do terminálu v spodnej časti okna.
+V ľavom menu vyber sekciu a technológiu. Cesty môžeš zadať priamo alebo vybrať v dialógu. Po kliknutí na **Generovať** sa spracovanie spustí na pozadí. Správy a chyby sa zobrazia v spodnom paneli. Panel môžeš zbaliť alebo zmeniť jeho výšku potiahnutím horného okraja.
 
-## Vývojársky setup
+Ak sa pri zbalenom termináli vyskytne chyba, vedľa názvu **TERMINAL** sa zobrazí červený výkričník. Kliknutím naň otvoríš výpis. Nové generovanie predchádzajúci výpis vymaže.
 
-Potrebné je [bun](https://bun.sh), [Rust](https://rustup.rs) a podľa platformy aj systémové knižnice pre Tauri (na Windows stačí Visual Studio Build Tools s workloadom *Desktop development with C++*, na Linuxe GTK/WebKitGTK balíčky podľa [dokumentácie Tauri](https://tauri.app/start/prerequisites/)).
+- **Zóny** spracujú CSV merania GSM, LTE alebo 5G podľa mriežky 100 × 100 m. Pri výbere najlepšieho operátora môžeš pre LTE a 5G zadať minimálny SINR.
+- **Body** spracujú viac súborov LTE alebo 5G. Pri NSA 5G pridaj pre každý bod dvojicu súborov LTE a 5G. Okrem CSV môžeš vytvoriť protokol zo šablóny XLSX.
+- **Protokoly** vyplnia kópiu šablóny Excelu podľa vygenerovaných zón a parametrov merania. Pre varianty 5G a DB je dostupný výber NSA alebo SA.
+- **Nastavenia** prepínajú svetlú a tmavú tému.
 
-```bash
-bun install
+Aplikácia používa pôvodný súbor `%APPDATA%\App-zony-100m\config.json` na Windows a `$XDG_CONFIG_HOME/App-zony-100m/config.json` na Linuxe (štandardne v `~/.config`). Ukladá tému, stav terminálu, cesty a voľby zón aj výber stĺpcov 5G. Vstupy na stránkach bodov a protokolov sú dočasné.
 
-# vývoj s hot reloadom
-bun run tauri dev
+Nastavenia z verzie Tauri sa načítajú priamo. Chýbajúce polia dostanú pôvodné predvolené hodnoty a neznáme položky sa pri zápise zachovajú. Aplikácia najprv zapíše dočasný súbor a až potom nahradí pôvodný. Ak sa existujúci súbor nepodarí načítať, aplikácia vypne ukladanie do ďalšieho spustenia a v termináli zobrazí chybu.
 
-# produkčný build (inštalátory v src-tauri/target/release/bundle/)
-bun run tauri build
+## Zostavenie na Windows
 
-# kontrola typov
-bun run check
+Potrebuješ rustup, Visual Studio Build Tools s podporou vývoja v C++ a Windows SDK. Rustup vyberie verziu Rustu podľa `rust-toolchain.toml`. Prvé zostavenie potrebuje prístup na internet kvôli závislostiam.
+
+```powershell
+cargo run --locked
+cargo build --release --locked
 ```
 
-Ak meníš aplikáciu, pred committom sa oplatí pustiť `bun run check`, lebo Rust kompilátor frontend nekontroluje.
+Produkčná aplikácia je v `target\release\zony-app.exe`. Na spustenie stačí tento súbor. Vývojová verzia pri spustení zobrazí aj konzolu.
 
-## Štruktúra projektu
+## Štruktúra
 
-```
-src/            frontend (SvelteKit) – stránky, komponenty, globálne štýly
-src-tauri/      backend (Rust) – Tauri commands, spracovanie CSV/Excel, ikony
-static/         statické súbory (favicon)
-```
+- `src/main.rs` otvára okno a inicializuje GPUI.
+- `src/ui/` obsahuje navigáciu, formuláre, farby, terminál a stav aplikácie.
+- `src/jobs.rs` kontroluje vstupy a volá funkcie spracovania pre vybranú stránku.
 
-Backend sa delí na manažéry: `data_manager` (hlavná logika generovania), `excel_manager` (práca s .xlsx cez umya-spreadsheet/calamine), `json_manager` (ukládanie nastavení) a `position_manager` (prepočty UTM súradníc).
+### Moduly v `src/`
 
-## Použité knižnice
-
-Bez týchto projektov by to nikdy nevzniklo:
-
-**Frontend**
-- [Svelte 5 + SvelteKit](https://kit.svelte.dev/) – UI framework a router
-- [Vite](https://vitejs.dev/) – buildovací nástroj a dev server
-- [TypeScript](https://www.typescriptlang.org/) – typy nad Svelte komponentmi
-- [@tauri-apps/api](https://v2.tauri.app/reference/javascript/api/) a [plugin-dialog](https://v2.tauri.app/plugin/dialog/) – komunikácia s backendom a natívne dialógy
-
-**Rust backend**
-- [tauri](https://v2.tauri.app/) – samotný cross-platform framework (WebView2)
-- [serde](https://serde.rs/) + `serde_json` – serializácia dát a nastavení
-- [csv](https://github.com/BurntSushi/rust-csv) – čítanie a zápis CSV
-- [umya-spreadsheet](https://github.com/MathNya/umya-spreadsheet) – zápis do Excel súborov
-- [calamine](https://github.com/tafia/calamine) – čítanie Excel súborov
-- [geo](https://github.com/georust/geo) – geodetické výpočty vzdialeností
-- [regex](https://github.com/rust-lang/regex) – parsovanie hlavičiek a filtrov
-- [dirs](https://github.com/dirs-dev/dirs-rs) – systémový config adresár
-- [tokio](https://tokio.rs/) – async runtime
+| Modul | Úloha |
+|---|---|
+| `measurements/records/` | Štruktúry CSV, validácia a priemerovanie pre GSM, LTE a 5G |
+| `measurements/csv_io.rs` a `filters.rs` | Načítanie dát a pravidlá operátorov |
+| `measurements/zones.rs` | Priradenie meraní k mriežke a výber operátorov |
+| `measurements/points/` | Stredy bodov, výber meraní a export vrátane NSA |
+| `measurements/protocols/` | Výpočty pokrytia pre štandardný a DB protokol |
+| `excel/` | Bunky, tabuľky a zápis meracích bodov do šablón |
+| `utm/` | Prevod medzi zemepisnými súradnicami a UTM v oboch smeroch |
+| `settings.rs` | Načítanie a ukladanie nastavení |
+| `errors.rs` | Slovenské hlásenia pri práci so súbormi, CSV a XLSX |
 
 ## Licencia
 
-Projekt je licencovaný pod [MIT licenciou](LICENSE).
-
-Prepočty UTM súradníc v `src-tauri/src/managers/position_manager.rs` vychádzajú z knižnice [`utm`](https://github.com/gadomski/utm) a podliehajú rovnakej MIT licencii. Copyright (c) 2015 Peter J. Gadomski.
+Projekt používa [licenciu MIT](LICENSE). Prepočty UTM v `src/utm.rs` vychádzajú z knižnice [utm](https://github.com/gadomski/utm) pod licenciou MIT. Copyright (c) 2015 Peter J. Gadomski.
